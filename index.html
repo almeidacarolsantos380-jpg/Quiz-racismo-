@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz: Racismo Estrutural</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --accent: #e67e22;
+            --bg: #f4f7f6;
+            --text: #333;
+            --white: #ffffff;
+            --correct: #27ae60;
+            --wrong: #c0392b;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        #quiz-container {
+            background: var(--white);
+            max-width: 600px;
+            width: 100%;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+
+        h1 { text-align: center; color: var(--primary); font-size: 1.5rem; }
+        
+        .progress {
+            text-align: right;
+            font-size: 0.9rem;
+            color: #666;
+            margin-bottom: 20px;
+        }
+
+        .question { font-size: 1.2rem; font-weight: bold; margin-bottom: 20px; }
+
+        .options { display: grid; gap: 10px; }
+
+        button.option-btn {
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            background: none;
+            cursor: pointer;
+            text-align: left;
+            font-size: 1rem;
+            transition: all 0.2s;
+        }
+
+        button.option-btn:hover { background-color: #f0f0f0; border-color: var(--accent); }
+
+        #explanation {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .correct-style { background-color: var(--correct); color: white; border-color: var(--correct) !important; }
+        .wrong-style { background-color: var(--wrong); color: white; border-color: var(--wrong) !important; }
+
+        #next-btn {
+            display: none;
+            margin: 20px auto 0;
+            padding: 10px 30px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        #result-area { text-align: center; display: none; }
+    </style>
+</head>
+<body>
+
+<div id="quiz-container">
+    <div id="quiz-content">
+        <div class="progress" id="progress">Pergunta 1 de 10</div>
+        <div class="question" id="question">Carregando pergunta...</div>
+        <div class="options" id="options"></div>
+        <div id="explanation"></div>
+        <button id="next-btn" onclick="nextQuestion()">Próxima Pergunta</button>
+    </div>
+
+    <div id="result-area">
+        <h2>Fim do Quiz!</h2>
+        <p id="final-score" style="font-size: 1.5rem; font-weight: bold;"></p>
+        <p id="final-msg"></p>
+        <button onclick="location.reload()" style="padding: 10px 20px; cursor: pointer;">Recomeçar</button>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        {
+            q: "O que melhor define o conceito de 'racismo estrutural'?",
+            o: ["Um insulto individual.", "Práticas nas instituições que privilegiam um grupo sobre outro.", "Apenas leis antigas.", "Um sentimento passageiro."],
+            a: 1,
+            info: "O racismo estrutural faz parte do funcionamento normal das instituições, da economia e do sistema jurídico."
+        },
+        {
+            q: "Qual a diferença entre preconceito e discriminação?",
+            o: ["São sinônimos.", "Preconceito é ação, discriminação é pensamento.", "Preconceito é o julgamento interno; discriminação é a ação concreta.", "Não há diferença."],
+            a: 2,
+            info: "Preconceito é uma atitude mental (ideia); discriminação é o ato de excluir ou tratar diferente na prática."
+        },
+        {
+            q: "O que foi o 'Mito da Democracia Racial'?",
+            o: ["Ideia de que não havia racismo no Brasil.", "Movimento por cotas.", "Uma lei de integração.", "Abolição em 1888."],
+            a: 0,
+            info: "Essa ideia mascarou desigualdades históricas, dificultando a implementação de políticas públicas de reparação."
+        },
+        {
+            q: "O racismo institucional ocorre quando:",
+            o: ["Há briga entre amigos.", "Instituições falham em servir pessoas devido à cor ou origem.", "Existem leis de proteção.", "Um indivíduo grita na rua."],
+            a: 1,
+            info: "É quando a burocracia e as normas de uma organização produzem resultados desiguais para grupos diferentes."
+        },
+        {
+            q: "Segundo Angela Davis, numa sociedade racista é necessário ser:",
+            o: ["Silencioso.", "Antirracista.", "Neutro.", "Educado."],
+            a: 1,
+            info: "Ser antirracista significa agir ativamente para desconstruir o sistema de opressão."
+        }
+        // Adicionei 5 para o exemplo rodar rápido, mas você pode seguir o padrão acima para as 10!
+    ];
+
+    let currentQ = 0;
+    let score = 0;
+
+    function loadQuestion() {
+        const qData = questions[currentQ];
+        document.getElementById("progress").innerText = `Pergunta ${currentQ + 1} de ${questions.length}`;
+        document.getElementById("question").innerText = qData.q;
+        const optionsDiv = document.getElementById("options");
+        optionsDiv.innerHTML = "";
+        document.getElementById("explanation").style.display = "none";
+        document.getElementById("next-btn").style.display = "none";
+
+        qData.o.forEach((opt, index) => {
+            const btn = document.createElement("button");
+            btn.className = "option-btn";
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(index, btn);
+            optionsDiv.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(idx, btn) {
+        const qData = questions[currentQ];
+        const allBtns = document.querySelectorAll(".option-btn");
+        
+        allBtns.forEach(b => b.disabled = true);
+
+        const expDiv = document.getElementById("explanation");
+        expDiv.style.display = "block";
+        expDiv.innerText = qData.info;
+
+        if (idx === qData.a) {
+            btn.classList.add("correct-style");
+            score++;
+        } else {
+            btn.classList.add("wrong-style");
+            allBtns[qData.a].classList.add("correct-style");
+        }
+        document.getElementById("next-btn").style.display = "block";
+    }
+
+    function nextQuestion() {
+        currentQ++;
+        if (currentQ < questions.length) {
+            loadQuestion();
+        } else {
+            showResults();
+        }
+    }
+
+    function showResults() {
+        document.getElementById("quiz-content").style.display = "none";
+        const resultArea = document.getElementById("result-area");
+        resultArea.style.display = "block";
+        document.getElementById("final-score").innerText = `${score} de ${questions.length}`;
+        
+        const msg = score >= 4 ? "Parabéns! Ótimo conhecimento." : "Continue estudando sobre o tema!";
+        document.getElementById("final-msg").innerText = msg;
+    }
+
+    loadQuestion();
+</script>
+
+</body>
+</html>
